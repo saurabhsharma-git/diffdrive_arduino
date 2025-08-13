@@ -13,10 +13,10 @@
 # limitations under the License.
 
 from launch import LaunchDescription
-from launch.actions import RegisterEventHandler
+from launch.actions import RegisterEventHandler, IncludeLaunchDescription
 from launch.event_handlers import OnProcessExit
 from launch.substitutions import Command, FindExecutable, PathJoinSubstitution
-
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
@@ -42,8 +42,8 @@ def generate_launch_description():
         ]
     )
     rviz_config_file = PathJoinSubstitution(
-        [FindPackageShare("diffdrive_arduino"), "rviz", "diffbot.rviz"]
-    )
+        [FindPackageShare("diffdrive_arduino"), "rviz", "rviz_config.rviz"]
+    )                                                                                                                                                                                                                                                                                                                                         
 
     control_node = Node(
         package="controller_manager",
@@ -56,9 +56,6 @@ def generate_launch_description():
         executable="robot_state_publisher",
         output="both",
         parameters=[robot_description],
-        remappings=[
-            ("/diff_drive_controller/cmd_vel_unstamped", "/cmd_vel"),
-        ],
     )
     rviz_node = Node(
         package="rviz2",
@@ -96,12 +93,21 @@ def generate_launch_description():
         )
     )
 
+    ydlidar_launch_path = PathJoinSubstitution(
+        [FindPackageShare("ydlidar_ros2_driver"), "launch", 'ydlidar_launch.py']
+    )
+
+    ydlidar_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(ydlidar_launch_path)
+    )
+
     nodes = [
         control_node,
         robot_state_pub_node,
         joint_state_broadcaster_spawner,
         delay_rviz_after_joint_state_broadcaster_spawner,
         delay_robot_controller_spawner_after_joint_state_broadcaster_spawner,
+        ydlidar_launch,
     ]
 
     return LaunchDescription(nodes)
